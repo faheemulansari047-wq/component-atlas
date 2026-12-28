@@ -2,13 +2,15 @@
 
 A responsive manufacturer intelligence directory for the electronic components ecosystem.
 
-## Phase 1 features
+## Current capabilities
 
-- Manufacturer directory with search across company names, countries, categories and technology tags
-- Commodity and geographic region filters
+- Manufacturer directory with search across company names, countries, commodity groups and technology tags
+- Commodity, geographic region and product-family filters
 - Grid and list layouts, alphabetical sorting and CSV export
-- Manufacturer profiles with official website and portfolio links
+- Manufacturer profiles with official website and product portfolio references
+- Product-family / technology tags surfaced in profiles and searchable as filters
 - Browser-local favourites and personal 1–5 ratings
+- Add, edit, delete, import and back up custom manufacturer records in the current browser
 - Responsive desktop, tablet and mobile layout
 
 ## Technology
@@ -16,7 +18,7 @@ A responsive manufacturer intelligence directory for the electronic components e
 - React 18 + TypeScript
 - Vite
 - Lucide React icons
-- CSS; no paid UI framework or backend required for this first milestone
+- CSS; no paid UI framework or backend required for this frontend milestone
 
 ## Run locally
 
@@ -36,11 +38,19 @@ npm run preview
 
 The production output is generated in `dist/`. For static hosting, upload the **contents** of `dist/` to the web root (for example, `public_html` on Hostinger).
 
-## Data quality and ratings
+## Data quality and source policy
 
-The included manufacturer list is an initial editorial index, not an exhaustive verified manufacturer database. Category labels and descriptions are high-level discovery aids. Follow each official manufacturer portfolio link to verify exact product families, lifecycle and current availability.
+- The included manufacturer list is an editorial discovery index, not an exhaustive or independently audited manufacturer database.
+- Product-family and technology tags are discovery labels. They do not prove that every tagged family is currently offered in every region or remains active.
+- Manufacturer website and portfolio URLs are provided as research references. Verify exact product scope, datasheets, lifecycle, compliance and availability on the official source before making engineering or procurement decisions.
+- Do not interpret the presence of an official URL as verification of every descriptive field.
+- Manufacturer additions made through the browser admin are user-maintained records and are not independently verified by this application.
 
-Favourites and ratings are stored in the current browser only. They are not community ratings and are not synchronized between users. Shared accounts, moderation, verified company records and community ratings require a backend and authentication; those are not represented as implemented in this frontend-only milestone.
+## Local storage and ratings
+
+Custom manufacturers, favourites and personal ratings are stored in the current browser only. They do not synchronize between users or devices. Personal ratings are not community ratings. JSON backup/export is available for custom directory records.
+
+Shared accounts, moderation, audit history, source verification workflows and community ratings require a backend and authentication; these are not implemented in this frontend-only version.
 
 ## Deployment
 
