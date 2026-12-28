@@ -218,6 +218,68 @@ function App() {
   )
 }
 
+
+function AdminModal({ records, customRecords, editing, onEdit, onNew, onSave, onDelete, onImport, onExport, message, onClose }: {
+  records: Manufacturer[]
+  customRecords: Manufacturer[]
+  editing: Manufacturer | null
+  onEdit: (item: Manufacturer) => void
+  onNew: () => void
+  onSave: (item: Manufacturer) => void
+  onDelete: (id: string) => void
+  onImport: (event: ChangeEvent<HTMLInputElement>) => void
+  onExport: () => void
+  message: string
+  onClose: () => void
+}) {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    const name = String(data.get('name') || '').trim()
+    const country = String(data.get('country') || '').trim()
+    const categoriesValue = String(data.get('categories') || '').split(',').map(x => x.trim()).filter(Boolean)
+    const tags = String(data.get('tags') || '').split(',').map(x => x.trim()).filter(Boolean)
+    const id = editing?.id || `custom-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}`
+    const region = String(data.get('region') || 'Other') as Manufacturer['region']
+    onSave({
+      id, name, country, region, categories: categoriesValue,
+      description: String(data.get('description') || '').trim(),
+      website: String(data.get('website') || '').trim(),
+      portfolio: String(data.get('portfolio') || '').trim(),
+      initials: name.split(/\\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase(),
+      color: editing?.color || '#356f9f',
+      headquarters: String(data.get('headquarters') || '').trim() || undefined,
+      tags,
+    })
+  }
+
+  return <div className="modal-backdrop admin-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
+    <section className="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-title">
+      <header className="admin-header"><div><div className="eyebrow"><span className="eyebrow-line"/> DIRECTORY ADMINISTRATION</div><h2 id="admin-title">Manage manufacturers</h2><p>Maintain your additional manufacturer records.</p></div><button className="icon-button" onClick={onClose} aria-label="Close"><X size={19}/></button></header>
+      <div className="admin-toolbar"><button className="primary-button" onClick={onNew}><Plus size={15}/> Add manufacturer</button><button className="secondary-button" onClick={onExport}><Download size={15}/> Backup JSON</button><label className="secondary-button import-label"><Upload size={15}/> Import JSON<input type="file" accept=".json,application/json" onChange={onImport}/></label></div>
+      {message && <div className="admin-message" role="status">{message}</div>}
+      <div className="admin-layout">
+        <div className="admin-records"><div className="admin-list-heading"><strong>Directory records</strong><span>{records.length} total · {customRecords.length} custom</span></div>
+          {records.map(item => <div className="admin-record" key={item.id}><div className="admin-record-logo" style={{background:item.color}}>{item.initials}</div><div className="admin-record-copy"><strong>{item.name}</strong><span>{item.country} · {item.categories[0] || 'Unclassified'}</span></div>{customRecords.some(m => m.id === item.id) ? <><button className="icon-button" onClick={() => onEdit(item)} aria-label={`Edit ${item.name}`}><Pencil size={15}/></button><button className="icon-button danger-icon" onClick={() => onDelete(item.id)} aria-label={`Delete ${item.name}`}><Trash2 size={15}/></button></> : <span className="seed-label">Seed</span>}</div>)}
+        </div>
+        <form className="admin-form" onSubmit={submit}>
+          <div className="admin-form-title">{editing ? 'Edit custom manufacturer' : 'Add a manufacturer'}<span>Fields marked * are required.</span></div>
+          <label>Manufacturer name *<input name="name" required defaultValue={editing?.name || ''} placeholder="e.g. Littelfuse"/></label>
+          <div className="admin-form-row"><label>Country *<input name="country" required defaultValue={editing?.country || ''} placeholder="Country"/></label><label>Region<select name="region" defaultValue={editing?.region || 'Other'}><option>Americas</option><option>Europe</option><option>Asia</option><option>Other</option></select></label></div>
+          <label>Commodity groups *<input name="categories" required defaultValue={editing?.categories.join(', ') || ''} placeholder="Semiconductors, Sensors"/></label>
+          <label>Product families / technology tags<input name="tags" defaultValue={editing?.tags.join(', ') || ''} placeholder="MCU, Power, RF"/></label>
+          <label>Headquarters<input name="headquarters" defaultValue={editing?.headquarters || ''} placeholder="City, Country"/></label>
+          <label>Official website *<input name="website" type="url" required defaultValue={editing?.website || ''} placeholder="https://example.com"/></label>
+          <label>Product portfolio URL<input name="portfolio" type="url" defaultValue={editing?.portfolio || ''} placeholder="https://example.com/products"/></label>
+          <label>Short description<textarea name="description" rows={3} defaultValue={editing?.description || ''} placeholder="What does this manufacturer make?"/></label>
+          <div className="admin-form-actions"><button type="button" className="secondary-button" onClick={onNew}>Clear</button><button type="submit" className="primary-button"><Plus size={15}/>{editing ? 'Save changes' : 'Add to directory'}</button></div>
+          <p className="admin-storage-note"><CircleHelp size={14}/> Custom records are stored in this browser only. They are not yet shared with other users or devices.</p>
+        </form>
+      </div>
+    </section>
+  </div>
+}
+
 function ManufacturerCard({ item, rating, saved, onSave, onOpen }: { item: Manufacturer; rating: number; saved: boolean; onSave: () => void; onOpen: () => void }) {
   return <article className="manufacturer-card">
     <div className="card-top"><div className="company-logo" style={{ '--brand-color': item.color } as CSSProperties}>{item.initials}</div><button className={`save-button ${saved ? 'is-saved' : ''}`} onClick={onSave} aria-label={saved ? 'Remove saved manufacturer' : 'Save manufacturer'}><Bookmark size={16} fill={saved ? 'currentColor' : 'none'}/></button></div>
