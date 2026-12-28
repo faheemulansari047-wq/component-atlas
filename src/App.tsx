@@ -6,6 +6,7 @@ import {
   Cpu, Cable, Gauge, RadioTower, ShieldCheck, Eye, Layers3,
 } from 'lucide-react'
 import { categories, manufacturers, type Manufacturer } from './data/manufacturers'
+import { commodities, componentFamilies } from './data/componentFamilies'
 
 type ViewMode = 'grid' | 'list'
 type SortMode = 'featured' | 'az' | 'za'
@@ -30,6 +31,8 @@ function App() {
   const [category, setCategory] = useState('All categories')
   const [region, setRegion] = useState('All regions')
   const [family, setFamily] = useState('All product families')
+  const [familySearch, setFamilySearch] = useState('')
+  const [familyCommodity, setFamilyCommodity] = useState('All commodities')
   const [sort, setSort] = useState<SortMode>('featured')
   const [view, setView] = useState<ViewMode>('grid')
   const [saved, setSaved] = useState<string[]>(() => readStore('atlas-saved'))
@@ -209,6 +212,28 @@ function App() {
             {visible.length ? <div className={`manufacturer-grid ${view === 'list' ? 'list-view' : ''}`}>
               {visible.map((m) => <ManufacturerCard key={m.id} item={m} rating={ratings[m.id] || 0} saved={saved.includes(m.id)} onSave={() => saveToggle(m.id)} onOpen={() => setSelected(m)}/>)}
             </div> : <div className="empty-state"><div className="empty-icon"><Search size={24}/></div><h3>No manufacturers found</h3><p>Try another search term or clear your filters.</p><button className="primary-button" onClick={clearFilters}>Reset directory</button></div>}
+          </section>
+
+          <section className="family-explorer" id="component-families">
+            <div className="section-heading family-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> COMPONENT KNOWLEDGE BASE</div><h2>Explore component families</h2><p>A structured taxonomy of common electronic component technologies and the engineering parameters used to evaluate them.</p></div><div className="family-count"><strong>{componentFamilies.length}</strong><span>families indexed</span></div></div>
+            <div className="family-filter-bar">
+              <div className="search-field"><Search size={17}/><input value={familySearch} onChange={e => setFamilySearch(e.target.value)} placeholder="Search family, technology or key parameter..." aria-label="Search component families"/></div>
+              <label className="select-wrap"><Layers3 size={15}/><select value={familyCommodity} onChange={e => setFamilyCommodity(e.target.value)}><option>All commodities</option>{commodities.map(c => <option key={c}>{c}</option>)}</select><ChevronDown size={14}/></label>
+            </div>
+            <div className="family-card-grid">
+              {componentFamilies.filter(item => {
+                const q = familySearch.trim().toLowerCase()
+                const matches = !q || [item.name, item.commodity, item.description, ...item.examples, ...item.keyAttributes].join(' ').toLowerCase().includes(q)
+                return matches && (familyCommodity === 'All commodities' || item.commodity === familyCommodity)
+              }).map(item => <article className="family-card" key={item.id}>
+                <div className="family-card-top"><span className="family-commodity">{item.commodity}</span><span className="family-card-icon"><Cpu size={17}/></span></div>
+                <h3>{item.name}</h3><p>{item.description}</p>
+                <div className="family-meta-label">COMMON TYPES</div><div className="family-chip-list">{item.examples.map(example => <span key={example}>{example}</span>)}</div>
+                <div className="family-meta-label">KEY SELECTION PARAMETERS</div><ul className="family-attributes">{item.keyAttributes.map(attribute => <li key={attribute}>{attribute}</li>)}</ul>
+                <div className="family-selection-note"><strong>Engineering check</strong><span>{item.selectionNotes}</span></div>
+              </article>)}
+            </div>
+            <div className="family-data-note"><CircleHelp size={15}/> This taxonomy is an engineering discovery aid, not a substitute for datasheets, standards or manufacturer qualification. Validate ratings, package details, compliance and lifecycle for the exact MPN before design or procurement decisions.</div>
           </section>
 
           <footer className="footer"><div className="footer-brand"><div className="brand-mark small"><Globe2 size={16}/></div><strong>component<span>atlas</span></strong></div><span>Manufacturer information is an initial directory index. Verify current product scope on official manufacturer sources.</span><span>© 2026 Component Atlas</span></footer>
