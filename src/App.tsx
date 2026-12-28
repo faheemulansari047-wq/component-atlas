@@ -190,7 +190,7 @@ function App() {
         Object.keys(previous).forEach(key => localStorage.removeItem(key))
         entries.forEach(([key, value]) => localStorage.setItem(key, value as string))
       } catch (error) {
-        Object.keys(localStorage).filter(key => key.startsWith('atlas-')).forEach(key => localStorage.removeItem(key))
+        for (let i = localStorage.length - 1; i >= 0; i -= 1) { const key = localStorage.key(i); if (key?.startsWith('atlas-')) localStorage.removeItem(key) }
         Object.entries(previous).forEach(([key, value]) => localStorage.setItem(key, value))
         throw error
       }
