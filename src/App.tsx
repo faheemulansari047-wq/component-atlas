@@ -133,6 +133,75 @@ function App() {
     localStorage.setItem('atlas-ratings', JSON.stringify(next))
   }
 
+  const exportWorkspaceBackup = () => {
+    const data: Record<string, string> = {}
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i)
+      if (key?.startsWith('atlas-')) {
+        const value = localStorage.getItem(key)
+        if (value !== null) data[key] = value
+      }
+    }
+    const backup = { format: 'component-atlas-backup', version: 1, exportedAt: new Date().toISOString(), data }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `component-atlas-backup-${new Date().toISOString().slice(0, 10)}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+    setAdminMessage('Workspace backup downloaded. Keep a copy somewhere safe.')
+  }
+
+  const importWorkspaceBackup = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    try {
+      const backup = JSON.parse(await file.text()) as { format?: string; version?: number; data?: Record<string, unknown> }
+      if (backup.format !== 'component-atlas-backup' || backup.version !== 1 || !backup.data || typeof backup.data !== 'object' || Array.isArray(backup.data)) {
+        throw new Error('This is not a supported Component Atlas backup (format/version mismatch).')
+      }
+      const entries = Object.entries(backup.data)
+      const allowedKey = (key: string) => ['atlas-saved', 'atlas-ratings', 'atlas-custom-manufacturers'].includes(key) || /^atlas-verification-[a-z0-9-]+$/.test(key)
+      if (entries.some(([key, value]) => !allowedKey(key) || typeof value !== 'string')) throw new Error('Backup contains an unknown key or invalid data value.')
+      for (const [key, raw] of entries) {
+        const value: unknown = JSON.parse(raw as string)
+        if (key === 'atlas-saved' && (!Array.isArray(value) || value.some(x => typeof x !== 'string'))) throw new Error('Saved-manufacturer data is invalid.')
+        if (key === 'atlas-ratings' && (!value || typeof value !== 'object' || Array.isArray(value) || Object.values(value).some(x => typeof x !== 'number' || !Number.isInteger(x) || x < 1 || x > 5))) throw new Error('Rating data is invalid.')
+        if (key === 'atlas-custom-manufacturers' && (!Array.isArray(value) || value.some((m: any) => !m || typeof m.id !== 'string' || typeof m.name !== 'string' || typeof m.country !== 'string' || !Array.isArray(m.categories) || !Array.isArray(m.tags) || typeof m.website !== 'string' || typeof m.portfolio !== 'string'))) throw new Error('Custom manufacturer data is invalid.')
+        if (key.startsWith('atlas-verification-')) {
+          const record = value as any
+          if (!record || !['Pending', 'Partial', 'Verified'].includes(record.status) || typeof record.sourceUrl !== 'string' || typeof record.sourceType !== 'string' || typeof record.reviewedOn !== 'string' || typeof record.reviewerNote !== 'string') throw new Error('A source-verification record is invalid.')
+          if (record.sourceUrl) {
+            const parsed = new URL(record.sourceUrl)
+            if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('A verification source URL must use HTTP or HTTPS.')
+          }
+        }
+      }
+      if (!window.confirm('Import this backup and replace all existing Component Atlas data in this browser? Export a backup of your current data first if you may need it.')) return
+      const previous: Record<string, string> = {}
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i)
+        if (key?.startsWith('atlas-')) {
+          const value = localStorage.getItem(key)
+          if (value !== null) previous[key] = value
+        }
+      }
+      try {
+        Object.keys(previous).forEach(key => localStorage.removeItem(key))
+        entries.forEach(([key, value]) => localStorage.setItem(key, value as string))
+      } catch (error) {
+        Object.keys(localStorage).filter(key => key.startsWith('atlas-')).forEach(key => localStorage.removeItem(key))
+        Object.entries(previous).forEach(([key, value]) => localStorage.setItem(key, value))
+        throw error
+      }
+      window.alert('Backup imported successfully. Component Atlas will reload with the restored data.')
+      window.location.reload()
+    } catch (error) {
+      setAdminMessage(error instanceof Error ? error.message : 'Could not import this backup.')
+    }
+    event.target.value = ''
+  }
+
   const exportCsv = () => {
     const rows = [['Manufacturer', 'Country', 'Region', 'Commodity groups', 'Product families / technology tags', 'Website', 'Official portfolio reference']]
     visible.forEach((m) => rows.push([m.name, m.country, m.region, m.categories.join('; '), m.tags.join('; '), m.website, m.portfolio]))
@@ -242,14 +311,14 @@ function App() {
         </div>
       </main>
 
-      {showAdmin && <AdminModal records={directory} customRecords={customManufacturers} editing={editing} onEdit={(item) => { setEditing(item); setAdminMessage('') }} onNew={() => { setEditing(null); setAdminMessage('') }} onSave={saveManufacturer} onDelete={deleteManufacturer} onImport={importDirectoryJson} onExport={exportDirectoryJson} message={adminMessage} onClose={() => { setShowAdmin(false); setEditing(null) }}/>}
+      {showAdmin && <AdminModal records={directory} customRecords={customManufacturers} editing={editing} onEdit={(item) => { setEditing(item); setAdminMessage('') }} onNew={() => { setEditing(null); setAdminMessage('') }} onSave={saveManufacturer} onDelete={deleteManufacturer} onImport={importDirectoryJson} onExport={exportDirectoryJson} onExportWorkspace={exportWorkspaceBackup} onImportWorkspace={importWorkspaceBackup} message={adminMessage} onClose={() => { setShowAdmin(false); setEditing(null) }}/>}
       {selected && <ManufacturerModal item={selected} rating={ratings[selected.id] || 0} saved={saved.includes(selected.id)} onRate={(v) => rate(selected.id, v)} onSave={() => saveToggle(selected.id)} onClose={() => setSelected(null)}/>}
     </div>
   )
 }
 
 
-function AdminModal({ records, customRecords, editing, onEdit, onNew, onSave, onDelete, onImport, onExport, message, onClose }: {
+function AdminModal({ records, customRecords, editing, onEdit, onNew, onSave, onDelete, onImport, onExport, onExportWorkspace, onImportWorkspace, message, onClose }: {
   records: Manufacturer[]
   customRecords: Manufacturer[]
   editing: Manufacturer | null
@@ -259,6 +328,8 @@ function AdminModal({ records, customRecords, editing, onEdit, onNew, onSave, on
   onDelete: (id: string) => void
   onImport: (event: ChangeEvent<HTMLInputElement>) => void
   onExport: () => void
+  onExportWorkspace: () => void
+  onImportWorkspace: (event: ChangeEvent<HTMLInputElement>) => void
   message: string
   onClose: () => void
 }) {
@@ -286,7 +357,7 @@ function AdminModal({ records, customRecords, editing, onEdit, onNew, onSave, on
   return <div className="modal-backdrop admin-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
     <section className="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-title">
       <header className="admin-header"><div><div className="eyebrow"><span className="eyebrow-line"/> DIRECTORY ADMINISTRATION</div><h2 id="admin-title">Manage manufacturers</h2><p>Maintain your additional manufacturer records.</p></div><button className="icon-button" onClick={onClose} aria-label="Close"><X size={19}/></button></header>
-      <div className="admin-toolbar"><button className="primary-button" onClick={onNew}><Plus size={15}/> Add manufacturer</button><button className="secondary-button" onClick={onExport}><Download size={15}/> Backup JSON</button><label className="secondary-button import-label"><Upload size={15}/> Import JSON<input type="file" accept=".json,application/json" onChange={onImport}/></label></div>
+      <div className="admin-toolbar"><button className="primary-button" onClick={onNew}><Plus size={15}/> Add manufacturer</button><button className="secondary-button" onClick={onExport}><Download size={15}/> Backup directory</button><label className="secondary-button import-label"><Upload size={15}/> Import directory<input type="file" accept=".json,application/json" onChange={onImport}/></label><button className="secondary-button" onClick={onExportWorkspace}><Download size={15}/> Backup all workspace data</button><label className="secondary-button import-label"><Upload size={15}/> Restore workspace<input type="file" accept=".json,application/json" onChange={onImportWorkspace}/></label></div>
       {message && <div className="admin-message" role="status">{message}</div>}
       <div className="admin-layout">
         <div className="admin-records"><div className="admin-list-heading"><strong>Directory records</strong><span>{records.length} total · {customRecords.length} custom</span></div>
