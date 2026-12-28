@@ -11,6 +11,8 @@ A responsive manufacturer intelligence directory for the electronic components e
 - Manufacturer-to-component-family discovery mappings across the indexed manufacturer set
 - Profile completeness indicator and portfolio-level evidence panel linking to each manufacturer's official catalogue
 - Explicit evidence-level notes distinguishing portfolio discovery references from part-number-level verification
+- Manufacturer profile source-verification workspace with Pending / Partial / Verified status, evidence URL and type, review date and reviewer notes
+- Browser-local verification records with validation that reviewed statuses include a review date and valid HTTP(S) source URL
 - Searchable component-family taxonomy covering semiconductors, passives, connectors, electromechanical, sensors, optoelectronics, protection and RF / wireless
 - Family-level descriptions, common technology examples, key selection parameters and engineering validation notes
 - Product-family / technology tags surfaced in profiles and searchable as filters
@@ -42,6 +44,10 @@ npm run preview
 ```
 
 The production output is generated in `dist/`. For static hosting, upload the **contents** of `dist/` to the web root (for example, `public_html` on Hostinger).
+
+## Source verification workspace
+
+The profile verification workspace lets a user record a review status, primary-source URL, source type, review date and notes. Records are stored in the current browser's local storage and do not synchronize to other users or devices. Statuses are user-entered workflow labels, not independent certification by Component Atlas. Use **Verified** only after checking an official primary source and documenting the scope. A manufacturer-level record does not verify every component family, MPN, lifecycle state, compliance claim or regional availability. Shared review, reviewer identity, audit trail and centralized approval require a backend and authentication; these are not part of this frontend-only release.
 
 ## Manufacturer intelligence and evidence levels
 

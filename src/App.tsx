@@ -321,7 +321,30 @@ function ManufacturerCard({ item, rating, saved, onSave, onOpen }: { item: Manuf
   </article>
 }
 
+type VerificationStatus = 'Pending' | 'Partial' | 'Verified'
+type VerificationRecord = { status: VerificationStatus; sourceUrl: string; sourceType: string; reviewedOn: string; reviewerNote: string }
+
 function ManufacturerModal({ item, rating, saved, onRate, onSave, onClose }: { item: Manufacturer; rating: number; saved: boolean; onRate: (v: number) => void; onSave: () => void; onClose: () => void }) {
+  const storageKey = 'atlas-verification-' + item.id
+  const [verification, setVerification] = useState<VerificationRecord>(() => {
+    try {
+      const savedRecord = localStorage.getItem(storageKey)
+      if (savedRecord) return JSON.parse(savedRecord) as VerificationRecord
+    } catch { /* use safe defaults */ }
+    return { status: 'Pending', sourceUrl: item.portfolio, sourceType: 'Official portfolio landing page', reviewedOn: '', reviewerNote: '' }
+  })
+  const [verificationMessage, setVerificationMessage] = useState('')
+  const saveVerification = () => {
+    try {
+      const parsed = new URL(verification.sourceUrl)
+      if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Use a valid HTTP or HTTPS source URL.')
+      if (verification.status !== 'Pending' && !verification.reviewedOn) throw new Error('Add the review date before setting Partial or Verified.')
+      localStorage.setItem(storageKey, JSON.stringify(verification))
+      setVerificationMessage('Verification record saved in this browser.')
+    } catch (error) {
+      setVerificationMessage(error instanceof Error ? error.message : 'Could not save verification record.')
+    }
+  }
   return <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
     <section className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title">
       <button className="modal-close icon-button" onClick={onClose} aria-label="Close profile"><X size={19}/></button>
@@ -334,6 +357,17 @@ function ManufacturerModal({ item, rating, saved, onRate, onSave, onClose }: { i
           {getManufacturerFamilies(item.id).length ? <div className="mapped-family-grid">{getManufacturerFamilies(item.id).map(f => <div className="mapped-family-item" key={f.id}><strong>{f.name}</strong><span>{f.commodity}</span></div>)}</div> : <div className="no-mapping">No component-family mapping is available for this record yet.</div>}
           {manufacturerFamilyEvidence.find(entry => entry.manufacturerId === item.id) ? <div className="mapping-evidence"><div><ShieldCheck size={14}/><strong>Evidence: official portfolio reference</strong></div><span>{manufacturerFamilyEvidence.find(entry => entry.manufacturerId === item.id)?.note}</span><a href={manufacturerFamilyEvidence.find(entry => entry.manufacturerId === item.id)?.sourceUrl} target="_blank" rel="noreferrer">Open official portfolio <ExternalLink size={12}/></a></div> : <div className="mapping-evidence"><div><CircleHelp size={14}/><strong>Evidence not yet recorded</strong></div><span>Add an official portfolio or product-family source before treating this manufacturer-to-family relationship as verified.</span></div>}
         </div>
+        <section className="verification-panel">
+          <div className="verification-title"><div><div className="profile-section-label">SOURCE VERIFICATION WORKSPACE</div><p>Track evidence review for this manufacturer. Status is user-maintained and is not independently certified by Component Atlas.</p></div><span className={`verification-badge ${verification.status.toLowerCase()}`}>{verification.status}</span></div>
+          <label>Verification status<select value={verification.status} onChange={e => setVerification(v => ({ ...v, status: e.target.value as VerificationStatus }))}><option>Pending</option><option>Partial</option><option>Verified</option></select></label>
+          <label>Evidence source URL<input type="url" value={verification.sourceUrl} onChange={e => setVerification(v => ({ ...v, sourceUrl: e.target.value }))} placeholder="https://manufacturer.com/products"/></label>
+          <label>Source type<select value={verification.sourceType} onChange={e => setVerification(v => ({ ...v, sourceType: e.target.value }))}><option>Official portfolio landing page</option><option>Official product-family page</option><option>Official datasheet</option><option>Official catalogue</option><option>Other primary source</option></select></label>
+          <label>Review date<input type="date" value={verification.reviewedOn} onChange={e => setVerification(v => ({ ...v, reviewedOn: e.target.value }))}/></label>
+          <label>Reviewer notes<textarea value={verification.reviewerNote} onChange={e => setVerification(v => ({ ...v, reviewerNote: e.target.value }))} placeholder="Record what was checked, scope, limitations or follow-up needed."/></label>
+          <div className="verification-actions"><button className="primary-button" onClick={saveVerification}><ShieldCheck size={14}/> Save verification record</button><span>Saved locally in this browser only.</span></div>
+          {verificationMessage && <div className="verification-message" role="status">{verificationMessage}</div>}
+          {verification.status === 'Verified' && <div className="verification-caution"><CircleHelp size={13}/> Use Verified only after checking an official primary source and recording the scope. This record does not verify individual MPNs, lifecycle, compliance or regional availability.</div>}
+        </section>
         <div className="profile-rating"><div><strong>Your rating</strong><span>Personal rating stored in this browser</span></div><div className="rate-stars">{[1,2,3,4,5].map(n => <button key={n} onClick={() => onRate(n)} aria-label={`Rate ${n} out of 5`}><Star size={21} fill={n <= rating ? '#e9a23b' : 'none'} color={n <= rating ? '#e9a23b' : '#cbd2df'}/></button>)}</div></div>
         <div className="profile-actions"><button className="secondary-button" onClick={onSave}><Bookmark size={16} fill={saved ? 'currentColor' : 'none'}/>{saved ? 'Saved' : 'Save manufacturer'}</button><a className="primary-button" href={item.website} target="_blank" rel="noreferrer">Official website <ExternalLink size={15}/></a><a className="secondary-button" href={item.portfolio} target="_blank" rel="noreferrer">Product portfolio <ArrowRight size={15}/></a></div>
         <div className="profile-source-block"><div className="profile-section-label">OFFICIAL SOURCE REFERENCES</div><div className="profile-source-links"><a href={item.website} target="_blank" rel="noreferrer"><ExternalLink size={13}/> Manufacturer website</a><a href={item.portfolio} target="_blank" rel="noreferrer"><Layers3 size={13}/> Product portfolio / catalogue</a></div><div className="source-note"><CircleHelp size={14}/> A source link is provided for research. Product-family tags are discovery labels, not proof that every listed technology is currently offered. Verify exact scope, lifecycle and availability on the manufacturer's official pages.</div></div>
