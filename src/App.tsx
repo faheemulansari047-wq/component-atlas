@@ -29,6 +29,7 @@ function App() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('All categories')
   const [region, setRegion] = useState('All regions')
+  const [family, setFamily] = useState('All product families')
   const [sort, setSort] = useState<SortMode>('featured')
   const [view, setView] = useState<ViewMode>('grid')
   const [saved, setSaved] = useState<string[]>(() => readStore('atlas-saved'))
@@ -46,6 +47,7 @@ function App() {
   const [adminMessage, setAdminMessage] = useState('')
 
   const directory = useMemo(() => [...manufacturers, ...customManufacturers], [customManufacturers])
+  const productFamilies = useMemo(() => [...new Set(directory.flatMap(m => m.tags))].sort((a, b) => a.localeCompare(b)), [directory])
 
   const persistCustom = (next: Manufacturer[]) => {
     setCustomManufacturers(next)
@@ -106,13 +108,14 @@ function App() {
       const matchesQuery = !q || [m.name, m.country, m.description, ...m.categories, ...m.tags].join(' ').toLowerCase().includes(q)
       const matchesCategory = category === 'All categories' || m.categories.includes(category)
       const matchesRegion = region === 'All regions' || m.region === region
+      const matchesFamily = family === 'All product families' || m.tags.includes(family)
       const matchesSaved = !showSaved || saved.includes(m.id)
-      return matchesQuery && matchesCategory && matchesRegion && matchesSaved
+      return matchesQuery && matchesCategory && matchesRegion && matchesFamily && matchesSaved
     })
     if (sort === 'az') result.sort((a, b) => a.name.localeCompare(b.name))
     if (sort === 'za') result.sort((a, b) => b.name.localeCompare(a.name))
     return result
-  }, [query, category, region, sort, showSaved, saved, directory])
+  }, [query, category, region, family, sort, showSaved, saved, directory])
 
   const saveToggle = (id: string) => {
     const next = saved.includes(id) ? saved.filter((x) => x !== id) : [...saved, id]
@@ -127,8 +130,8 @@ function App() {
   }
 
   const exportCsv = () => {
-    const rows = [['Manufacturer', 'Country', 'Region', 'Categories', 'Website', 'Portfolio']]
-    visible.forEach((m) => rows.push([m.name, m.country, m.region, m.categories.join('; '), m.website, m.portfolio]))
+    const rows = [['Manufacturer', 'Country', 'Region', 'Commodity groups', 'Product families / technology tags', 'Website', 'Official portfolio reference']]
+    visible.forEach((m) => rows.push([m.name, m.country, m.region, m.categories.join('; '), m.tags.join('; '), m.website, m.portfolio]))
     const csv = rows.map((r) => r.map((v) => '"' + v.replace(/"/g, '""') + '"').join(',')).join('\n')
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
     const a = document.createElement('a')
@@ -138,7 +141,7 @@ function App() {
     URL.revokeObjectURL(url)
   }
 
-  const clearFilters = () => { setQuery(''); setCategory('All categories'); setRegion('All regions'); setShowSaved(false) }
+  const clearFilters = () => { setQuery(''); setCategory('All categories'); setRegion('All regions'); setFamily('All product families'); setShowSaved(false) }
 
   return (
     <div className="app-shell">
@@ -199,7 +202,7 @@ function App() {
             <div className="section-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> DISCOVER THE ECOSYSTEM</div><h2>{showSaved ? 'Your saved manufacturers' : 'Manufacturer directory'}</h2><p>Search by company, country, product family or technology.</p></div><button className="export-button" onClick={exportCsv}><Download size={16}/> Export CSV</button></div>
             <div className="filter-panel">
               <div className="search-field"><Search size={18}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search manufacturers, categories, technologies..." aria-label="Search manufacturers"/>{query && <button onClick={() => setQuery('')} aria-label="Clear search"><X size={15}/></button>}<kbd>⌘ K</kbd></div>
-              <div className="filter-controls"><label className="select-wrap"><Filter size={15}/><select value={category} onChange={(e) => setCategory(e.target.value)}><option>All categories</option>{categories.map(c => <option key={c}>{c}</option>)}</select><ChevronDown size={14}/></label><label className="select-wrap"><Globe2 size={15}/><select value={region} onChange={(e) => setRegion(e.target.value)}><option>All regions</option><option>Americas</option><option>Europe</option><option>Asia</option><option>Other</option></select><ChevronDown size={14}/></label><label className="select-wrap sort-select"><ArrowDownUp size={15}/><select value={sort} onChange={(e) => setSort(e.target.value as SortMode)}><option value="featured">Featured</option><option value="az">Name: A to Z</option><option value="za">Name: Z to A</option></select><ChevronDown size={14}/></label><div className="view-switch"><button className={view === 'grid' ? 'selected' : ''} onClick={() => setView('grid')} aria-label="Grid view"><LayoutGrid size={16}/></button><button className={view === 'list' ? 'selected' : ''} onClick={() => setView('list')} aria-label="List view"><List size={17}/></button></div></div>
+              <div className="filter-controls"><label className="select-wrap"><Filter size={15}/><select value={category} onChange={(e) => setCategory(e.target.value)}><option>All categories</option>{categories.map(c => <option key={c}>{c}</option>)}</select><ChevronDown size={14}/></label><label className="select-wrap"><Globe2 size={15}/><select value={region} onChange={(e) => setRegion(e.target.value)}><option>All regions</option><option>Americas</option><option>Europe</option><option>Asia</option><option>Other</option></select><ChevronDown size={14}/></label><label className="select-wrap"><Cpu size={15}/><select value={family} onChange={(e) => setFamily(e.target.value)}><option>All product families</option>{productFamilies.map(f => <option key={f}>{f}</option>)}</select><ChevronDown size={14}/></label><label className="select-wrap sort-select"><ArrowDownUp size={15}/><select value={sort} onChange={(e) => setSort(e.target.value as SortMode)}><option value="featured">Featured</option><option value="az">Name: A to Z</option><option value="za">Name: Z to A</option></select><ChevronDown size={14}/></label><div className="view-switch"><button className={view === 'grid' ? 'selected' : ''} onClick={() => setView('grid')} aria-label="Grid view"><LayoutGrid size={16}/></button><button className={view === 'list' ? 'selected' : ''} onClick={() => setView('list')} aria-label="List view"><List size={17}/></button></div></div>
             </div>
             <div className="results-line"><span><strong>{visible.length}</strong> manufacturers {showSaved ? 'saved' : 'found'}</span><button onClick={clearFilters}>Clear filters <X size={13}/></button></div>
 
@@ -298,10 +301,10 @@ function ManufacturerModal({ item, rating, saved, onRate, onSave, onClose }: { i
       <div className="profile-banner"><div className="profile-logo" style={{ '--brand-color': item.color } as React.CSSProperties}>{item.initials}</div><div className="profile-eyebrow">MANUFACTURER PROFILE</div><h2 id="profile-title">{item.name}</h2><div className="profile-location"><Globe2 size={14}/>{item.country} <span>·</span> {item.region}</div></div>
       <div className="profile-content"><p className="profile-description">{item.description}</p>
         <div className="profile-facts">{item.headquarters && <div><span>Headquarters</span><strong>{item.headquarters}</strong></div>}{item.founded && <div><span>Founded / group note</span><strong>{item.founded}</strong></div>}<div><span>Portfolio areas</span><strong>{item.categories.join(', ')}</strong></div></div>
-        <div className="profile-tags">{item.tags.map(t => <span key={t}>{t}</span>)}</div>
+        <div className="profile-family-block"><div className="profile-section-label">PRODUCT FAMILIES & TECHNOLOGIES</div><div className="profile-tags">{item.tags.map(t => <span key={t}>{t}</span>)}</div></div>
         <div className="profile-rating"><div><strong>Your rating</strong><span>Personal rating stored in this browser</span></div><div className="rate-stars">{[1,2,3,4,5].map(n => <button key={n} onClick={() => onRate(n)} aria-label={`Rate ${n} out of 5`}><Star size={21} fill={n <= rating ? '#e9a23b' : 'none'} color={n <= rating ? '#e9a23b' : '#cbd2df'}/></button>)}</div></div>
         <div className="profile-actions"><button className="secondary-button" onClick={onSave}><Bookmark size={16} fill={saved ? 'currentColor' : 'none'}/>{saved ? 'Saved' : 'Save manufacturer'}</button><a className="primary-button" href={item.website} target="_blank" rel="noreferrer">Official website <ExternalLink size={15}/></a><a className="secondary-button" href={item.portfolio} target="_blank" rel="noreferrer">Product portfolio <ArrowRight size={15}/></a></div>
-        <div className="source-note"><CircleHelp size={14}/> Directory descriptions and categories are editorial summaries. Use the official links to validate exact product families and current availability.</div>
+        <div className="profile-source-block"><div className="profile-section-label">OFFICIAL SOURCE REFERENCES</div><div className="profile-source-links"><a href={item.website} target="_blank" rel="noreferrer"><ExternalLink size={13}/> Manufacturer website</a><a href={item.portfolio} target="_blank" rel="noreferrer"><Layers3 size={13}/> Product portfolio / catalogue</a></div><div className="source-note"><CircleHelp size={14}/> A source link is provided for research. Product-family tags are discovery labels, not proof that every listed technology is currently offered. Verify exact scope, lifecycle and availability on the manufacturer's official pages.</div></div>
       </div>
     </section>
   </div>
