@@ -168,7 +168,6 @@ function ManufacturerCard({ item, rating, saved, onSave, onOpen }: { item: Manuf
 }
 
 function ManufacturerModal({ item, rating, saved, onRate, onSave, onClose }: { item: Manufacturer; rating: number; saved: boolean; onRate: (v: number) => void; onSave: () => void; onClose: () => void }) {
-  const Icon = categoryIcons[item.categories[0]] || Cpu
   return <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
     <section className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title">
       <button className="modal-close icon-button" onClick={onClose} aria-label="Close profile"><X size={19}/></button>
