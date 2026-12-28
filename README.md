@@ -8,6 +8,9 @@ A responsive manufacturer intelligence directory for the electronic components e
 - Commodity, geographic region and product-family filters
 - Grid and list layouts, alphabetical sorting and CSV export
 - Manufacturer profiles with official website and product portfolio references
+- Manufacturer-to-component-family discovery mappings across the indexed manufacturer set
+- Profile completeness indicator and portfolio-level evidence panel linking to each manufacturer's official catalogue
+- Explicit evidence-level notes distinguishing portfolio discovery references from part-number-level verification
 - Searchable component-family taxonomy covering semiconductors, passives, connectors, electromechanical, sensors, optoelectronics, protection and RF / wireless
 - Family-level descriptions, common technology examples, key selection parameters and engineering validation notes
 - Product-family / technology tags surfaced in profiles and searchable as filters
@@ -39,6 +42,10 @@ npm run preview
 ```
 
 The production output is generated in `dist/`. For static hosting, upload the **contents** of `dist/` to the web root (for example, `public_html` on Hostinger).
+
+## Manufacturer intelligence and evidence levels
+
+Manufacturer-to-family relationships are curated discovery mappings based on the manufacturer's broad published portfolio areas. Each mapping links to the manufacturer's official portfolio landing page and is labelled as a portfolio-level reference. This does **not** establish that every mapped family is currently sold in every region, that a specific MPN belongs to the family, or that a part is qualified, active or available. Confirm the exact product family and part number in the current official datasheet/catalogue before engineering approval or procurement. The profile completeness percentage measures the presence of selected directory fields only; it is not a quality, reliability or supplier-risk score.
 
 ## Component-family taxonomy
 
