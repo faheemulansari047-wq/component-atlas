@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import {
-  ArrowDownUp, ArrowRight, Bookmark, Check, ChevronDown, ChevronRight,
+  ArrowDownUp, ArrowRight, Bookmark, ChevronDown, ChevronRight,
   CircleHelp, Download, ExternalLink, Filter, Globe2, LayoutGrid, List,
-  Menu, Search, SlidersHorizontal, Sparkles, Star, X, Zap, Factory,
-  Cpu, Cable, Gauge, RadioTower, ShieldCheck, Eye, Heart, Layers3,
+  Menu, Search, Sparkles, Star, X, Zap, Factory,
+  Cpu, Cable, Gauge, RadioTower, ShieldCheck, Eye, Layers3,
 } from 'lucide-react'
 import { categories, manufacturers, type Manufacturer } from './data/manufacturers'
 
@@ -68,7 +68,7 @@ function App() {
   const exportCsv = () => {
     const rows = [['Manufacturer', 'Country', 'Region', 'Categories', 'Website', 'Portfolio']]
     visible.forEach((m) => rows.push([m.name, m.country, m.region, m.categories.join('; '), m.website, m.portfolio]))
-    const csv = rows.map((r) => r.map((v) => '"' + v.replaceAll('"', '""') + '"').join(',')).join('\n')
+    const csv = rows.map((r) => r.map((v) => '"' + v.replace(/"/g, '""') + '"').join(',')).join('\n')
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
     const a = document.createElement('a')
     a.href = url
@@ -158,7 +158,7 @@ function App() {
 
 function ManufacturerCard({ item, rating, saved, onSave, onOpen }: { item: Manufacturer; rating: number; saved: boolean; onSave: () => void; onOpen: () => void }) {
   return <article className="manufacturer-card">
-    <div className="card-top"><div className="company-logo" style={{ '--brand-color': item.color } as React.CSSProperties}>{item.initials}</div><button className={`save-button ${saved ? 'is-saved' : ''}`} onClick={onSave} aria-label={saved ? 'Remove saved manufacturer' : 'Save manufacturer'}><Bookmark size={16} fill={saved ? 'currentColor' : 'none'}/></button></div>
+    <div className="card-top"><div className="company-logo" style={{ '--brand-color': item.color } as CSSProperties}>{item.initials}</div><button className={`save-button ${saved ? 'is-saved' : ''}`} onClick={onSave} aria-label={saved ? 'Remove saved manufacturer' : 'Save manufacturer'}><Bookmark size={16} fill={saved ? 'currentColor' : 'none'}/></button></div>
     <button className="company-title" onClick={onOpen}>{item.name}<ExternalLink size={14}/></button>
     <div className="company-location"><Globe2 size={13}/>{item.country}<span className="location-dot">·</span>{item.region}</div>
     <p className="company-description">{item.description}</p>
