@@ -97,3 +97,22 @@
 .mapping-evidence>a:hover{text-decoration:underline}
 .no-mapping{font-size:10px;color:#7e8999;padding:13px;border:1px dashed #dce3ed;border-radius:7px;background:#fff}
 @media(max-width:560px){.mapped-family-grid{grid-template-columns:1fr}.intelligence-heading{flex-direction:column}}
+
+/* Phase 6: source verification workspace */
+.verification-panel{margin:20px 0;padding:17px;border:1px solid #e4eaf2;border-radius:11px;background:#f9fbfe}
+.verification-title{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.verification-title .profile-section-label{margin-bottom:5px}
+.verification-title p{font-size:10px;line-height:1.55;color:#7c899b;margin:0;max-width:430px}
+.verification-badge{flex:none;padding:5px 9px;border-radius:20px;font-size:9px;font-weight:800;background:#f0f2f5;color:#697789}
+.verification-badge.partial{background:#fff4df;color:#98651b}
+.verification-badge.verified{background:#e7f5ec;color:#267447}
+.verification-panel>label{display:flex;flex-direction:column;gap:6px;margin:11px 0;font-size:10px;font-weight:700;color:#53627a}
+.verification-panel input,.verification-panel select,.verification-panel textarea{width:100%;min-width:0;border:1px solid #dfe5ee;border-radius:7px;background:#fff;padding:9px 10px;color:#33445d;font-size:11px;outline:none}
+.verification-panel textarea{min-height:66px;resize:vertical;line-height:1.5}
+.verification-panel input:focus,.verification-panel select:focus,.verification-panel textarea:focus{border-color:#87a7d5;box-shadow:0 0 0 3px #eaf1fb}
+.verification-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.verification-actions>span{font-size:9px;color:#8793a4}
+.verification-message{font-size:10px;color:#287449;margin-top:10px}
+.verification-caution{display:flex;align-items:flex-start;gap:7px;margin-top:12px;padding:10px;border-radius:7px;background:#fff8e9;color:#886a32;font-size:9px;line-height:1.55}
+.verification-caution svg{flex:none;margin-top:1px}
+@media(max-width:560px){.verification-title{flex-direction:column}}
