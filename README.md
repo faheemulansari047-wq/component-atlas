@@ -2,25 +2,17 @@
 
 A responsive manufacturer intelligence directory for the electronic components ecosystem.
 
-## Current capabilities
+## Main functions
 
-- Manufacturer directory with search across company names, countries, commodity groups and technology tags
-- Commodity, geographic region and product-family filters
-- Grid and list layouts, alphabetical sorting and CSV export
-- Manufacturer profiles with official website and product portfolio references
-- Manufacturer-to-component-family discovery mappings across the indexed manufacturer set
-- Profile completeness indicator and portfolio-level evidence panel linking to each manufacturer's official catalogue
-- Explicit evidence-level notes distinguishing portfolio discovery references from part-number-level verification
-- Manufacturer profile source-verification workspace with Pending / Partial / Verified status, evidence URL and type, review date and reviewer notes
-- Browser-local verification records with validation that reviewed statuses include a review date and valid HTTP(S) source URL
-- Full-workspace JSON backup and restore for favourites, ratings, custom manufacturers and source-verification records
-- Backup format/version validation, per-record checks and confirmation before replacing existing browser data
-- Searchable component-family taxonomy covering semiconductors, passives, connectors, electromechanical, sensors, optoelectronics, protection and RF / wireless
-- Family-level descriptions, common technology examples, key selection parameters and engineering validation notes
-- Product-family / technology tags surfaced in profiles and searchable as filters
-- Browser-local favourites and personal 1–5 ratings
-- Add, edit, delete, import and back up custom manufacturer records in the current browser
-- Responsive desktop, tablet and mobile layout
+- Search and filter electronic component manufacturers.
+- Explore manufacturers by commodity, region and component family.
+- View official product catalogues and portfolio references.
+- Discover manufacturers for specific component families.
+- Review source evidence and verify manufacturer information.
+- Manage custom manufacturer records.
+- Save favourites and rate manufacturers.
+- Export manufacturer data to CSV.
+- Back up and restore all personal workspace data.
 
 ## Technology
 
