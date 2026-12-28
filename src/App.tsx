@@ -156,6 +156,7 @@ function App() {
         </div>
         <div className="workspace-label">WORKSPACE</div>
         <button className="nav-item active"><LayoutGrid size={17}/> Manufacturer directory</button>
+        <button className="nav-item" onClick={() => document.getElementById('component-families')?.scrollIntoView({ behavior: 'smooth' })}><Layers3 size={17}/> Component family explorer</button>
         <button className={`nav-item ${showSaved ? 'active' : ''}`} onClick={() => setShowSaved(!showSaved)}><Bookmark size={17}/> Saved manufacturers <span className="nav-count">{saved.length}</span></button>
         <div className="sidebar-divider" />
         <div className="workspace-label">EXPLORE BY COMMODITY</div>
