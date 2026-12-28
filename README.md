@@ -13,6 +13,8 @@ A responsive manufacturer intelligence directory for the electronic components e
 - Explicit evidence-level notes distinguishing portfolio discovery references from part-number-level verification
 - Manufacturer profile source-verification workspace with Pending / Partial / Verified status, evidence URL and type, review date and reviewer notes
 - Browser-local verification records with validation that reviewed statuses include a review date and valid HTTP(S) source URL
+- Full-workspace JSON backup and restore for favourites, ratings, custom manufacturers and source-verification records
+- Backup format/version validation, per-record checks and confirmation before replacing existing browser data
 - Searchable component-family taxonomy covering semiconductors, passives, connectors, electromechanical, sensors, optoelectronics, protection and RF / wireless
 - Family-level descriptions, common technology examples, key selection parameters and engineering validation notes
 - Product-family / technology tags surfaced in profiles and searchable as filters
@@ -44,6 +46,10 @@ npm run preview
 ```
 
 The production output is generated in `dist/`. For static hosting, upload the **contents** of `dist/` to the web root (for example, `public_html` on Hostinger).
+
+## Workspace backup and restore
+
+Use **Manage manufacturers → Backup all workspace data** to export all Component Atlas browser-local data into one versioned JSON backup. This includes custom manufacturer records, favourites, personal ratings and every saved source-verification record. **Restore workspace** validates the backup format and record structure before asking for confirmation; it then replaces the existing `atlas-*` local-storage data and reloads the application. Keep backup files in a safe location and export a fresh backup before restoring an older one. The backup is a local file and is not uploaded to a server. The separate directory import/export actions remain available for custom manufacturer records only.
 
 ## Source verification workspace
 

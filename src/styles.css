@@ -116,3 +116,8 @@
 .verification-caution{display:flex;align-items:flex-start;gap:7px;margin-top:12px;padding:10px;border-radius:7px;background:#fff8e9;color:#886a32;font-size:9px;line-height:1.55}
 .verification-caution svg{flex:none;margin-top:1px}
 @media(max-width:560px){.verification-title{flex-direction:column}}
+
+
+/* Workspace backup and restore controls */
+.admin-toolbar .secondary-button{white-space:nowrap}
+.admin-toolbar .import-label{display:inline-flex;align-items:center;gap:7px}
