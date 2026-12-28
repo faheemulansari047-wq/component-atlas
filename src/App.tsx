@@ -1,8 +1,8 @@
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties, type ChangeEvent, type FormEvent } from 'react'
 import {
   ArrowDownUp, ArrowRight, Bookmark, ChevronDown, ChevronRight,
   CircleHelp, Download, ExternalLink, Filter, Globe2, LayoutGrid, List,
-  Menu, Search, Sparkles, Star, X, Zap, Factory,
+  Menu, Search, Sparkles, Star, X, Zap, Factory, Plus, Pencil, Trash2, Upload, Database,
   Cpu, Cable, Gauge, RadioTower, ShieldCheck, Eye, Layers3,
 } from 'lucide-react'
 import { categories, manufacturers, type Manufacturer } from './data/manufacturers'
@@ -38,10 +38,71 @@ function App() {
   const [selected, setSelected] = useState<Manufacturer | null>(null)
   const [showSaved, setShowSaved] = useState(false)
   const [mobileMenu, setMobileMenu] = useState(false)
+  const [customManufacturers, setCustomManufacturers] = useState<Manufacturer[]>(() => {
+    try { return JSON.parse(localStorage.getItem('atlas-custom-manufacturers') || '[]') as Manufacturer[] } catch { return [] }
+  })
+  const [showAdmin, setShowAdmin] = useState(false)
+  const [editing, setEditing] = useState<Manufacturer | null>(null)
+  const [adminMessage, setAdminMessage] = useState('')
+
+  const directory = useMemo(() => [...manufacturers, ...customManufacturers], [customManufacturers])
+
+  const persistCustom = (next: Manufacturer[]) => {
+    setCustomManufacturers(next)
+    localStorage.setItem('atlas-custom-manufacturers', JSON.stringify(next))
+  }
+
+  const saveManufacturer = (item: Manufacturer) => {
+    const duplicate = directory.find(m => m.id !== editing?.id && m.name.trim().toLowerCase() === item.name.trim().toLowerCase())
+    if (duplicate) { setAdminMessage(`A manufacturer named "${duplicate.name}" already exists.`); return }
+    const next = editing
+      ? customManufacturers.map(m => m.id === editing.id ? item : m)
+      : [...customManufacturers, item]
+    if (editing && !customManufacturers.some(m => m.id === editing.id)) {
+      setAdminMessage('Built-in seed records are read-only in this version. Add a separate custom record instead.')
+      return
+    }
+    persistCustom(next)
+    setEditing(null)
+    setAdminMessage(editing ? 'Manufacturer updated in this browser.' : 'Manufacturer added to this browser.')
+  }
+
+  const deleteManufacturer = (id: string) => {
+    if (!customManufacturers.some(m => m.id === id)) { setAdminMessage('Built-in seed records cannot be deleted.'); return }
+    persistCustom(customManufacturers.filter(m => m.id !== id))
+    setAdminMessage('Custom manufacturer deleted from this browser.')
+  }
+
+  const exportDirectoryJson = () => {
+    const blob = new Blob([JSON.stringify(directory, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a'); a.href = url; a.download = 'component-atlas-manufacturers.json'; a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const importDirectoryJson = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    try {
+      const parsed = JSON.parse(await file.text()) as Manufacturer[]
+      if (!Array.isArray(parsed)) throw new Error('The JSON file must contain an array of manufacturers.')
+      const valid = parsed.filter(m => m && typeof m.name === 'string' && typeof m.country === 'string' && Array.isArray(m.categories) && typeof m.website === 'string')
+      if (valid.length !== parsed.length) throw new Error('Some records are missing required fields. No data was imported.')
+      const baseNames = new Set(manufacturers.map(m => m.name.toLowerCase()))
+      const incoming = valid.filter(m => !baseNames.has(m.name.toLowerCase()))
+      const deduped = new Map<string, Manufacturer>()
+      incoming.forEach(m => deduped.set(m.name.trim().toLowerCase(), { ...m, id: m.id || `custom-${m.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}` }))
+      persistCustom([...deduped.values()])
+      setAdminMessage(`Imported ${deduped.size} custom manufacturer records. Built-in records were preserved.`)
+    } catch (error) {
+      setAdminMessage(error instanceof Error ? error.message : 'Could not import this JSON file.')
+    }
+    event.target.value = ''
+  }
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const result = manufacturers.filter((m) => {
+    const result = directory.filter((m) => {
       const matchesQuery = !q || [m.name, m.country, m.description, ...m.categories, ...m.tags].join(' ').toLowerCase().includes(q)
       const matchesCategory = category === 'All categories' || m.categories.includes(category)
       const matchesRegion = region === 'All regions' || m.region === region
@@ -51,7 +112,7 @@ function App() {
     if (sort === 'az') result.sort((a, b) => a.name.localeCompare(b.name))
     if (sort === 'za') result.sort((a, b) => b.name.localeCompare(a.name))
     return result
-  }, [query, category, region, sort, showSaved, saved])
+  }, [query, category, region, sort, showSaved, saved, directory])
 
   const saveToggle = (id: string) => {
     const next = saved.includes(id) ? saved.filter((x) => x !== id) : [...saved, id]
@@ -108,7 +169,7 @@ function App() {
         <header className="topbar">
           <button className="icon-button menu-toggle" onClick={() => setMobileMenu(true)} aria-label="Open menu"><Menu size={20}/></button>
           <div className="breadcrumbs"><span>Workspace</span><ChevronRight size={14}/><strong>{showSaved ? 'Saved manufacturers' : 'Manufacturer directory'}</strong></div>
-          <div className="topbar-right"><span className="status-dot"/><span className="topbar-status">Directory preview</span><div className="top-avatar">CA</div></div>
+          <div className="topbar-right"><button className="admin-open-button" onClick={() => { setShowAdmin(true); setAdminMessage('') }}><Database size={15}/> Manage directory</button><span className="status-dot"/><span className="topbar-status">Directory preview</span><div className="top-avatar">CA</div></div>
         </header>
 
         <div className="content-wrap">
@@ -128,9 +189,9 @@ function App() {
           </section>
 
           <section className="stat-strip">
-            <div className="stat-item"><div className="stat-icon blue"><Factory size={18}/></div><div><strong>{manufacturers.length}</strong><span>Manufacturers indexed</span></div></div>
+            <div className="stat-item"><div className="stat-icon blue"><Factory size={18}/></div><div><strong>{directory.length}</strong><span>Manufacturers indexed</span></div></div>
             <div className="stat-item"><div className="stat-icon violet"><Layers3 size={18}/></div><div><strong>{categories.length}</strong><span>Commodity groups</span></div></div>
-            <div className="stat-item"><div className="stat-icon green"><Globe2 size={18}/></div><div><strong>{new Set(manufacturers.map(m => m.country)).size}</strong><span>Countries represented</span></div></div>
+            <div className="stat-item"><div className="stat-icon green"><Globe2 size={18}/></div><div><strong>{new Set(directory.map(m => m.country)).size}</strong><span>Countries represented</span></div></div>
             <div className="stat-item"><div className="stat-icon amber"><Bookmark size={18}/></div><div><strong>{saved.length}</strong><span>Your saved makers</span></div></div>
           </section>
 
@@ -151,6 +212,7 @@ function App() {
         </div>
       </main>
 
+      {showAdmin && <AdminModal records={directory} customRecords={customManufacturers} editing={editing} onEdit={(item) => { setEditing(item); setAdminMessage('') }} onNew={() => { setEditing(null); setAdminMessage('') }} onSave={saveManufacturer} onDelete={deleteManufacturer} onImport={importDirectoryJson} onExport={exportDirectoryJson} message={adminMessage} onClose={() => { setShowAdmin(false); setEditing(null) }}/>}
       {selected && <ManufacturerModal item={selected} rating={ratings[selected.id] || 0} saved={saved.includes(selected.id)} onRate={(v) => rate(selected.id, v)} onSave={() => saveToggle(selected.id)} onClose={() => setSelected(null)}/>}
     </div>
   )
